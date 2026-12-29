@@ -1,0 +1,18 @@
+[project]
+name = "attention-is-all-you-need"
+version = "0.1.0"
+description = "An educational, dependency-free Transformer implemented in pure Python"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.scripts]
+transformer-demo = "transformer_from_scratch.__main__:main"
+
+[build-system]
+requires = ["uv_build>=0.8"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "transformer_from_scratch"
+module-root = "src"

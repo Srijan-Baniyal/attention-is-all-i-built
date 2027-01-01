@@ -54,6 +54,47 @@ class NoamAdam:
             corrected_second = self.second_moment[index] / (1.0 - self.beta2**self.step_count)
             parameter.data -= rate * corrected_first / (math.sqrt(corrected_second) + self.epsilon)
 
+    def state_dict(self) -> dict[str, object]:
+        return {
+            "step_count": self.step_count,
+            "first_moment": self.first_moment,
+            "second_moment": self.second_moment,
+            "d_model": self.d_model,
+            "warmup_steps": self.warmup_steps,
+            "factor": self.factor,
+            "beta1": self.beta1,
+            "beta2": self.beta2,
+            "epsilon": self.epsilon,
+        }
+
+    def load_state_dict(self, state: dict[str, object]) -> None:
+        first = state.get("first_moment")
+        second = state.get("second_moment")
+        if not isinstance(first, list) or not isinstance(second, list):
+            raise TypeError("optimizer moments must be lists")
+        if not all(isinstance(value, (int, float)) for value in [*first, *second]):
+            raise TypeError("optimizer moments must contain numbers")
+        if len(first) != len(self.parameters) or len(second) != len(self.parameters):
+            raise ValueError("optimizer state does not match model parameter count")
+
+        step_count = state.get("step_count")
+        d_model = state.get("d_model")
+        warmup_steps = state.get("warmup_steps")
+        numeric_fields = [state.get(name) for name in ("factor", "beta1", "beta2", "epsilon")]
+        if not isinstance(step_count, int) or not isinstance(d_model, int) or not isinstance(warmup_steps, int):
+            raise TypeError("optimizer step, d_model, and warmup_steps must be integers")
+        if not all(isinstance(value, (int, float)) for value in numeric_fields):
+            raise TypeError("optimizer hyperparameters must be numeric")
+        if d_model != self.d_model:
+            raise ValueError("optimizer d_model does not match model configuration")
+        self.step_count = step_count
+        self.first_moment = [float(value) for value in first if isinstance(value, (int, float))]
+        self.second_moment = [float(value) for value in second if isinstance(value, (int, float))]
+        self.warmup_steps = warmup_steps
+        self.factor, self.beta1, self.beta2, self.epsilon = [
+            float(value) for value in numeric_fields if isinstance(value, (int, float))
+        ]
+
 
 def sequence_loss(
     model: Transformer,
@@ -62,6 +103,7 @@ def sequence_loss(
     *,
     pad_id: int = 0,
     label_smoothing: float = 0.0,
+    training: bool = True,
 ) -> Value:
     """Compute next-token cross entropy for one padded source/target pair."""
     if len(target_ids) < 2:
@@ -78,7 +120,7 @@ def sequence_loss(
         decoder_input,
         source_padding_mask=source_mask,
         target_padding_mask=target_mask,
-        training=True,
+        training=training,
     )
 
     token_losses: list[Value] = []

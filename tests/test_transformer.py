@@ -3,6 +3,7 @@ import unittest
 
 from transformer_from_scratch.autograd import Value
 from transformer_from_scratch.model import Transformer, TransformerConfig
+from transformer_from_scratch.optimized import OptimizedInference
 from transformer_from_scratch.training import NoamAdam, sequence_loss, train_step
 
 
@@ -32,7 +33,10 @@ class TransformerTests(unittest.TestCase):
 
     def test_forward_shape_and_finite_logits(self) -> None:
         model = self.make_model()
+        encoded = model.encode([3, 4])
         logits = model([3, 4], [1, 5, 6])
+        self.assertEqual(len(encoded), 2)
+        self.assertTrue(all(len(vector) == model.config.d_model for vector in encoded))
         self.assertEqual(len(logits), 3)
         self.assertTrue(all(len(position) == 8 for position in logits))
         self.assertTrue(all(math.isfinite(value.data) for row in logits for value in row))
@@ -44,6 +48,14 @@ class TransformerTests(unittest.TestCase):
         second = model.decode([1, 6], memory)[0]
         for left, right in zip(first, second):
             self.assertAlmostEqual(left.data, right.data, places=12)
+
+    def test_float_inference_matches_autodiff_reference(self) -> None:
+        model = self.make_model()
+        reference = model([3, 4], [1, 5])
+        optimized = OptimizedInference(model)([3, 4], [1, 5])
+        for reference_row, optimized_row in zip(reference, optimized):
+            for reference_value, optimized_value in zip(reference_row, optimized_row):
+                self.assertAlmostEqual(reference_value.data, optimized_value, places=10)
 
     def test_padding_mask_and_input_validation(self) -> None:
         model = self.make_model()

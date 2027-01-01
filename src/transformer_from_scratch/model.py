@@ -207,11 +207,14 @@ class EncoderLayer:
             rng=rng,
         )
         sequence = [
-            self.attention_norm(original + update)
+            self.attention_norm([left + right for left, right in zip(original, update)])
             for original, update in zip(sequence, attended)
         ]
         return [
-            self.output_norm(original + self.feed_forward(original, training, rng))
+            self.output_norm([
+                left + right
+                for left, right in zip(original, self.feed_forward(original, training, rng))
+            ])
             for original in sequence
         ]
 
@@ -251,7 +254,7 @@ class DecoderLayer:
             rng=rng,
         )
         sequence = [
-            self.self_norm(original + update)
+            self.self_norm([left + right for left, right in zip(original, update)])
             for original, update in zip(sequence, attended)
         ]
         attended = self.cross_attention(
@@ -263,11 +266,14 @@ class DecoderLayer:
             rng=rng,
         )
         sequence = [
-            self.cross_norm(original + update)
+            self.cross_norm([left + right for left, right in zip(original, update)])
             for original, update in zip(sequence, attended)
         ]
         return [
-            self.output_norm(original + self.feed_forward(original, training, rng))
+            self.output_norm([
+                left + right
+                for left, right in zip(original, self.feed_forward(original, training, rng))
+            ])
             for original in sequence
         ]
 

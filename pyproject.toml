@@ -7,6 +7,7 @@ requires-python = ">=3.11"
 dependencies = []
 
 [project.scripts]
+transformer = "transformer_from_scratch.cli:main"
 transformer-demo = "transformer_from_scratch.__main__:main"
 
 [build-system]

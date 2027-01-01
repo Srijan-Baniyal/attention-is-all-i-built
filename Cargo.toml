@@ -1,0 +1,13 @@
+[package]
+name = "educational-transformer"
+version = "0.1.0"
+edition = "2021"
+description = "A standard-library-only educational Transformer inference implementation"
+
+[lib]
+name = "educational_transformer"
+path = "src/lib.rs"
+
+[[bin]]
+name = "transformer-demo"
+path = "src/main.rs"
